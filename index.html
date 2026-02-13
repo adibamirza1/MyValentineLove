@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>For My Love ❤️</title>
+
+<!-- Cute Fonts -->
+<link href="https://fonts.googleapis.com/css2?family=Pacifico&family=Quicksand:wght@300;500;700&display=swap" rel="stylesheet">
+
+<style>
+:root{
+  --pink:#ff4d6d;
+}
+
+body {
+    margin: 0;
+    text-align: center;
+    font-family: 'Quicksand', Arial, sans-serif;
+    background: linear-gradient(180deg, #ffeef2 0%, #fff6fb 50%, #fff0f5 100%);
+    overflow: hidden;
+    min-height:100vh;
+    color:#5a2230;
+}
+
+/* Card */
+.card {
+  position: relative;
+  display: inline-block;
+  margin-top: 90px;
+  padding: 40px 60px;
+  background: rgba(255,255,255,0.7);
+  border-radius: 20px;
+  box-shadow: 0 10px 30px rgba(90,34,48,0.12);
+}
+
+/* Heading */
+h1 {
+    margin: 0 0 6px 0;
+    color: var(--pink);
+    font-family: 'Pacifico', cursive;
+    font-size: 48px;
+}
+
+/* Message */
+#message {
+    margin: 10px 0 25px 0;
+    font-size: 18px;
+    color:#7a3a4a;
+    min-height: 26px;
+}
+
+/* Button */
+button {
+    padding: 14px 34px;
+    font-size: 18px;
+    background: linear-gradient(135deg,var(--pink),#ff7b97);
+    color: white;
+    border: none;
+    border-radius: 999px;
+    cursor: pointer;
+    box-shadow: 0 8px 24px rgba(255,77,109,0.25);
+    transition: 0.2s;
+    font-weight:700;
+}
+button:hover {
+    transform: translateY(-4px);
+}
+
+/* Floating Hearts */
+.heart {
+    position: fixed;
+    pointer-events: none;
+    animation: floatUp linear forwards;
+}
+
+@keyframes floatUp {
+    0% {
+        transform: translateY(0) translateX(0) scale(1);
+        opacity: 1;
+    }
+    50% {
+        transform: translateY(-50vh) translateX(30px);
+    }
+    100% {
+        transform: translateY(-110vh) translateX(-30px);
+        opacity: 0;
+    }
+}
+
+/* Corner Heart */
+.corner-heart {
+  position: fixed;
+  font-size: 80px;
+  color: rgba(255,77,109,0.06);
+  top: -20px;
+  right: -20px;
+}
+
+/* Play hint + mute toggle */
+#play-hint {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  background: linear-gradient(135deg,#ff7b97,#ff4d6d);
+  color: #fff;
+  padding: 10px 14px;
+  border-radius: 999px;
+  box-shadow: 0 10px 30px rgba(255,77,109,0.18);
+  cursor: pointer;
+  display: none;
+  font-weight:700;
+  z-index: 9999;
+}
+#mute-toggle {
+  position: fixed;
+  left: 16px;
+  bottom: 16px;
+  background: rgba(255,255,255,0.9);
+  color: var(--pink);
+  padding: 8px 12px;
+  border-radius: 999px;
+  box-shadow: 0 8px 20px rgba(0,0,0,0.06);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap:8px;
+  z-index:9999;
+}
+@media (max-width:520px){
+  h1{ font-size:36px;}
+  .card{ padding:28px 20px;}
+}
+</style>
+
+<script>
+// Floating Hearts
+function createHeart() {
+    const heart = document.createElement("div");
+    heart.className = "heart";
+    heart.innerHTML = "❤️";
+
+    // Random size
+    const size = Math.random() * 30 + 20;
+    heart.style.fontSize = size + "px";
+
+    // Random position
+    heart.style.left = Math.random() * window.innerWidth + "px";
+    heart.style.top = window.innerHeight + "px";
+
+    // Random speed
+    const duration = Math.random() * 4 + 4;
+    heart.style.animationDuration = duration + "s";
+
+    document.body.appendChild(heart);
+
+    setTimeout(() => {
+        heart.remove();
+    }, duration * 1000);
+}
+
+// Create hearts continuously
+setInterval(createHeart, 300);
+
+// Typing Effect
+document.addEventListener("DOMContentLoaded", function() {
+  const target = document.getElementById("message");
+  const text = "I made something special just for you ❤️";
+  let i = 0;
+  const typing = setInterval(function() {
+    target.textContent += text[i];
+    i++;
+    if (i >= text.length) clearInterval(typing);
+  }, 40);
+});
+
+/* Background music: persistent & autoplay-friendly */
+const BGM_KEY_TIME = 'bgm_time_v1';
+const BGM_KEY_PLAYING = 'bgm_playing_v1';
+
+function setupBgm() {
+  let audio = document.getElementById('bgm');
+  if (!audio) {
+    audio = document.createElement('audio');
+    audio.id = 'bgm';
+    audio.src = 'music.mp3';
+    audio.preload = 'auto';
+    audio.loop = true;
+    audio.playsInline = true;
+    audio.crossOrigin = 'anonymous';
+    document.body.appendChild(audio);
+  }
+
+  // try restore last saved time if available (duration may be 0 until loaded)
+  const saved = parseFloat(localStorage.getItem(BGM_KEY_TIME) || '0');
+  if (!isNaN(saved) && saved > 0) {
+    try { audio.currentTime = saved; } catch(e) {}
+  }
+
+  function showHint() { const h = document.getElementById('play-hint'); if(h) h.style.display='block'; }
+  function hideHint() { const h = document.getElementById('play-hint'); if(h) h.style.display='none'; }
+
+  // attempt autoplay
+  const playAttempt = audio.play();
+  if (playAttempt !== undefined) {
+    playAttempt.then(()=> {
+      localStorage.setItem(BGM_KEY_PLAYING, '1');
+      hideHint();
+    }).catch(()=> {
+      // autoplay blocked
+      showHint();
+    });
+  }
+
+  // save currentTime regularly
+  setInterval(()=> {
+    try { localStorage.setItem(BGM_KEY_TIME, String(audio.currentTime)); } catch(e){}
+  }, 1000);
+
+  document.addEventListener('visibilitychange', ()=> {
+    try { localStorage.setItem(BGM_KEY_TIME, String(audio.currentTime)); } catch(e){}
+  });
+  window.addEventListener('beforeunload', ()=> {
+    try { localStorage.setItem(BGM_KEY_TIME, String(audio.currentTime)); } catch(e){}
+  });
+
+  // play hint button (for blocked autoplay)
+  const playHint = document.getElementById('play-hint');
+  if (playHint) {
+    playHint.addEventListener('click', ()=> {
+      audio.play().then(()=> {
+        hideHint();
+        localStorage.setItem(BGM_KEY_PLAYING, '1');
+      }).catch(()=>{});
+    });
+  }
+
+  // mute toggle
+  const muteToggle = document.getElementById('mute-toggle');
+  if (muteToggle) {
+    muteToggle.addEventListener('click', ()=> {
+      audio.muted = !audio.muted;
+      muteToggle.textContent = audio.muted ? '🔇' : '🔊';
+    });
+    muteToggle.textContent = audio.muted ? '🔇' : '🔊';
+  }
+
+  // try to start on first user interaction as fallback
+  ['click','touchstart','keydown','mousemove'].forEach(evt => {
+    const once = function() {
+      audio.play().catch(()=>{});
+      window.removeEventListener(evt, once);
+    };
+    window.addEventListener(evt, once, {passive:true});
+  });
+}
+
+document.addEventListener('DOMContentLoaded', setupBgm);
+</script>
+
+</head>
+
+<body>
+
+<div class="corner-heart">❤️</div>
+
+<div class="card">
+  <h1>Hey My Love ❤️</h1>
+  <p id="message"></p>
+
+  <a href="proposal.html">
+    <button>Click Here</button>
+  </a>
+</div>
+
+<!-- Background Music element and controls -->
+<audio id="bgm" src="music.mp3" preload="auto" loop playsinline crossorigin="anonymous"></audio>
+<div id="play-hint" title="Enable music">Play Music</div>
+<div id="mute-toggle" title="Toggle mute">🔊</div>
+
+</body>
+</html>

@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Be My Valentine ❤️</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Pacifico&family=Quicksand:wght@300;500;700&display=swap" rel="stylesheet">
+
+<style>
+:root{
+  --pink:#ff4d6d;
+  --rose:#ff7b97;
+}
+
+body {
+  font-family: 'Quicksand', Arial, sans-serif;
+  background: linear-gradient(180deg, #fff6fb 0%, #fff0f5 50%, #ffeef2 100%);
+  margin:0;
+  height:100vh;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  text-align:center;
+  overflow:hidden;
+}
+
+/* Card */
+.card {
+  background: rgba(255,255,255,0.85);
+  padding: 40px;
+  border-radius: 20px;
+  box-shadow: 0 15px 40px rgba(0,0,0,0.1);
+  position: relative;
+}
+
+/* Heading */
+h1 {
+  font-family: 'Pacifico', cursive;
+  color: var(--pink);
+  font-size: 40px;
+  margin-bottom: 10px;
+}
+
+/* Buttons container */
+.buttons {
+  margin-top: 20px;
+  display: flex;
+  justify-content: center;
+  gap: 20px;
+}
+
+/* Buttons */
+button {
+  padding: 14px 32px;
+  font-size: 18px;
+  border-radius: 999px;
+  border: none;
+  cursor: pointer;
+  font-weight: bold;
+}
+
+/* Yes button */
+#yes {
+  background: linear-gradient(135deg,var(--pink),var(--rose));
+  color: white;
+  box-shadow: 0 10px 30px rgba(255,77,109,0.25);
+}
+
+/* No button */
+#no {
+  background: #9aa0a6;
+  color: white;
+  position: relative;
+}
+
+/* Play hint + mute toggle (added) */
+#play-hint {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  background: linear-gradient(135deg,#ff7b97,#ff4d6d);
+  color: #fff;
+  padding: 10px 14px;
+  border-radius: 999px;
+  box-shadow: 0 10px 30px rgba(255,77,109,0.18);
+  cursor: pointer;
+  display: none;
+  font-weight:700;
+  z-index: 9999;
+}
+#mute-toggle {
+  position: fixed;
+  left: 16px;
+  bottom: 16px;
+  background: rgba(255,255,255,0.9);
+  color: var(--pink);
+  padding: 8px 12px;
+  border-radius: 999px;
+  box-shadow: 0 8px 20px rgba(0,0,0,0.06);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap:8px;
+  z-index:9999;
+}
+</style>
+
+<script>
+// Go to next page when Yes clicked
+function yesClicked(){
+    window.location.href = "love.html";
+}
+
+// Make No button run away
+function moveNo(){
+    const btn = document.getElementById("no");
+
+    const maxX = window.innerWidth - btn.offsetWidth - 20;
+    const maxY = window.innerHeight - btn.offsetHeight - 20;
+
+    const x = Math.random() * maxX;
+    const y = Math.random() * maxY;
+
+    btn.style.position = "fixed";
+    btn.style.left = x + "px";
+    btn.style.top = y + "px";
+}
+
+// Move when mouse comes near
+function avoidCursor(e){
+    const btn = document.getElementById("no");
+    const rect = btn.getBoundingClientRect();
+
+    const distance = Math.hypot(
+        e.clientX - (rect.left + rect.width/2),
+        e.clientY - (rect.top + rect.height/2)
+    );
+
+    if(distance < 120){
+        moveNo();
+    }
+}
+
+document.addEventListener("mousemove", avoidCursor);
+
+// Also move when someone tries to click
+document.addEventListener("DOMContentLoaded", function(){
+    const btn = document.getElementById("no");
+
+    btn.addEventListener("mouseover", moveNo);
+    btn.addEventListener("click", function(e){
+        e.preventDefault();
+        moveNo();
+    });
+
+    // Mobile touch
+    btn.addEventListener("touchstart", function(e){
+        e.preventDefault();
+        moveNo();
+    });
+});
+
+/* Background music: persistent & autoplay-friendly (added) */
+const BGM_KEY_TIME = 'bgm_time_v1';
+const BGM_KEY_PLAYING = 'bgm_playing_v1';
+
+function setupBgm() {
+  let audio = document.getElementById('bgm');
+  if (!audio) {
+    audio = document.createElement('audio');
+    audio.id = 'bgm';
+    audio.src = 'music.mp3';
+    audio.preload = 'auto';
+    audio.loop = true;
+    audio.playsInline = true;
+    audio.crossOrigin = 'anonymous';
+    document.body.appendChild(audio);
+  }
+
+  // restore saved time if available (may throw if not loaded yet)
+  const saved = parseFloat(localStorage.getItem(BGM_KEY_TIME) || '0');
+  if (!isNaN(saved) && saved > 0) {
+    try { audio.currentTime = saved; } catch(e) {}
+  }
+
+  function showHint(){ const h = document.getElementById('play-hint'); if(h) h.style.display='block'; }
+  function hideHint(){ const h = document.getElementById('play-hint'); if(h) h.style.display='none'; }
+
+  const attempt = audio.play();
+  if (attempt !== undefined) {
+    attempt.then(()=> { localStorage.setItem(BGM_KEY_PLAYING, '1'); hideHint(); })
+           .catch(()=> { showHint(); });
+  }
+
+  // persist periodically and on visibility/unload
+  setInterval(()=> { try { localStorage.setItem(BGM_KEY_TIME, String(audio.currentTime)); } catch(e){} }, 1000);
+  document.addEventListener('visibilitychange', ()=> { try{ localStorage.setItem(BGM_KEY_TIME, String(audio.currentTime)); } catch(e){} });
+  window.addEventListener('beforeunload', ()=> { try{ localStorage.setItem(BGM_KEY_TIME, String(audio.currentTime)); } catch(e){} });
+
+  const playHint = document.getElementById('play-hint');
+  if (playHint) playHint.addEventListener('click', ()=> { audio.play().then(()=> { hideHint(); localStorage.setItem(BGM_KEY_PLAYING,'1'); }).catch(()=>{}); });
+
+  const muteToggle = document.getElementById('mute-toggle');
+  if (muteToggle) {
+    muteToggle.addEventListener('click', ()=> { audio.muted = !audio.muted; muteToggle.textContent = audio.muted ? '🔇' : '🔊'; });
+    muteToggle.textContent = audio.muted ? '🔇' : '🔊';
+  }
+
+  // try play on first interaction as fallback
+  ['click','touchstart','keydown','mousemove'].forEach(evt => {
+    const once = function() { audio.play().catch(()=>{}); window.removeEventListener(evt, once); };
+    window.addEventListener(evt, once, {passive:true});
+  });
+}
+
+document.addEventListener('DOMContentLoaded', setupBgm);
+</script>
+
+</head>
+
+<body>
+
+<div class="card">
+  <h1>Will You Be My Valentine Forever? ❤️</h1>
+  <p>Choose wisely 😏</p>
+
+  <div class="buttons">
+    <button id="yes" onclick="yesClicked()">Yes</button>
+    <button id="no">No</button>
+  </div>
+</div>
+
+<!-- Background Music element and controls (added) -->
+<audio id="bgm" src="music.mp3" preload="auto" loop playsinline crossorigin="anonymous"></audio>
+<div id="play-hint" title="Enable music">Play Music</div>
+<div id="mute-toggle" title="Toggle mute">🔊</div>
+
+</body>
+</html>

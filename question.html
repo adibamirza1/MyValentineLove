@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Questions ❤️</title>
+
+<!-- Cute Fonts -->
+<link href="https://fonts.googleapis.com/css2?family=Pacifico&family=Poppins:wght@300;400;500&display=swap" rel="stylesheet">
+
+<style>
+body {
+    text-align: center;
+    background: linear-gradient(180deg, #ffe6f0, #fff0f5);
+    font-family: 'Poppins', sans-serif;
+    margin: 0;
+    padding: 50px 20px;
+    overflow-x: hidden;
+}
+
+/* Heading */
+h1 {
+    font-family: 'Pacifico', cursive;
+    color: #ff4d6d;
+    font-size: 36px;
+    margin-bottom: 30px;
+}
+
+/* Card */
+.card {
+    background: white;
+    max-width: 420px;
+    margin: auto;
+    padding: 30px;
+    border-radius: 18px;
+    box-shadow: 0 12px 35px rgba(0,0,0,0.08);
+    text-align: left;
+    line-height: 1.8;
+}
+
+/* Questions */
+.question {
+    margin-bottom: 25px;
+    color: #5a2230;
+    font-size: 16px;
+}
+
+/* Options */
+.option {
+    background: #fff0f5;
+    padding: 8px 12px;
+    border-radius: 8px;
+    margin-top: 5px;
+}
+
+/* Button */
+button {
+    padding: 12px 28px;
+    background: linear-gradient(135deg,#ff4d6d,#ff7b97);
+    color: white;
+    border: none;
+    border-radius: 999px;
+    font-size: 16px;
+    cursor: pointer;
+    margin-top: 15px;
+    box-shadow: 0 8px 20px rgba(255,77,109,0.25);
+}
+
+button:hover {
+    transform: translateY(-2px);
+}
+
+/* Floating hearts */
+.heart {
+    position: fixed;
+    bottom: -20px;
+    font-size: 14px;
+    animation: floatUp linear forwards;
+    opacity: 0.7;
+    pointer-events: none;
+}
+
+@keyframes floatUp {
+    from {
+        transform: translateY(0);
+        opacity: 0.8;
+    }
+    to {
+        transform: translateY(-110vh);
+        opacity: 0;
+    }
+}
+
+/* Play hint + mute toggle */
+#play-hint {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  background: linear-gradient(135deg,#ff7b97,#ff4d6d);
+  color: #fff;
+  padding: 10px 14px;
+  border-radius: 999px;
+  box-shadow: 0 10px 30px rgba(255,77,109,0.18);
+  cursor: pointer;
+  display: none;
+  font-weight:700;
+  z-index: 9999;
+}
+#mute-toggle {
+  position: fixed;
+  left: 16px;
+  bottom: 16px;
+  background: rgba(255,255,255,0.95);
+  color: #ff4d6d;
+  padding: 8px 12px;
+  border-radius: 999px;
+  box-shadow: 0 8px 20px rgba(0,0,0,0.06);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap:8px;
+  z-index:9999;
+}
+</style>
+
+<script>
+// Small floating hearts
+function createHeart() {
+    const heart = document.createElement("div");
+    heart.className = "heart";
+    heart.innerHTML = "❤️";
+
+    heart.style.left = Math.random() * window.innerWidth + "px";
+    heart.style.fontSize = (Math.random() * 10 + 12) + "px";
+    heart.style.animationDuration = (Math.random() * 3 + 4) + "s";
+
+    document.body.appendChild(heart);
+
+    setTimeout(() => {
+        heart.remove();
+    }, 7000);
+}
+
+setInterval(createHeart, 700);
+
+/* Background music: persistent & autoplay-friendly */
+const BGM_KEY_TIME = 'bgm_time_v1';
+const BGM_KEY_PLAYING = 'bgm_playing_v1';
+
+function setupBgm() {
+  let audio = document.getElementById('bgm');
+  if (!audio) {
+    audio = document.createElement('audio');
+    audio.id = 'bgm';
+    audio.src = 'music.mp3';
+    audio.preload = 'auto';
+    audio.loop = true;
+    audio.playsInline = true;
+    audio.crossOrigin = 'anonymous';
+    document.body.appendChild(audio);
+  }
+
+  // restore last saved time (may be 0 if unknown)
+  const saved = parseFloat(localStorage.getItem(BGM_KEY_TIME) || '0');
+  if (!isNaN(saved) && saved > 0) {
+    try { audio.currentTime = saved; } catch(e) {}
+  }
+
+  function showHint(){ const h = document.getElementById('play-hint'); if(h) h.style.display='block'; }
+  function hideHint(){ const h = document.getElementById('play-hint'); if(h) h.style.display='none'; }
+
+  // try autoplay
+  const attempt = audio.play();
+  if (attempt !== undefined) {
+    attempt.then(()=> {
+      localStorage.setItem(BGM_KEY_PLAYING, '1');
+      hideHint();
+    }).catch(()=> {
+      // autoplay blocked — show hint
+      showHint();
+    });
+  }
+
+  // persist current time regularly
+  setInterval(()=> {
+    try { localStorage.setItem(BGM_KEY_TIME, String(audio.currentTime)); } catch(e){}
+  }, 1000);
+
+  document.addEventListener('visibilitychange', ()=> {
+    try { localStorage.setItem(BGM_KEY_TIME, String(audio.currentTime)); } catch(e){}
+  });
+  window.addEventListener('beforeunload', ()=> {
+    try { localStorage.setItem(BGM_KEY_TIME, String(audio.currentTime)); } catch(e){}
+  });
+
+  // play-hint click to enable sound if blocked
+  const playHint = document.getElementById('play-hint');
+  if (playHint) {
+    playHint.addEventListener('click', ()=> {
+      audio.play().then(()=> {
+        hideHint();
+        localStorage.setItem(BGM_KEY_PLAYING, '1');
+      }).catch(()=>{});
+    });
+  }
+
+  // mute toggle
+  const muteToggle = document.getElementById('mute-toggle');
+  if (muteToggle) {
+    muteToggle.addEventListener('click', ()=> {
+      audio.muted = !audio.muted;
+      muteToggle.textContent = audio.muted ? '🔇' : '🔊';
+    });
+    muteToggle.textContent = audio.muted ? '🔇' : '🔊';
+  }
+
+  // try play on first user interaction as fallback
+  ['click','touchstart','keydown','mousemove'].forEach(evt => {
+    const once = function() {
+      audio.play().catch(()=>{});
+      window.removeEventListener(evt, once);
+    };
+    window.addEventListener(evt, once, {passive:true});
+  });
+}
+
+document.addEventListener('DOMContentLoaded', setupBgm);
+</script>
+
+</head>
+
+<body>
+
+<h1>Answer These 😄</h1>
+
+<div class="card">
+
+    <div class="question">
+        <strong>Who loves more?</strong>
+        <div class="option">A) Me</div>
+        <div class="option">B) Obviously me ❤️</div>
+    </div>
+
+    <div class="question">
+        <strong>When will you hug me?</strong>
+        <div class="option">A) Soon</div>
+        <div class="option">B) Very soon 🤗</div>
+    </div>
+
+    <a href="forever.html">
+        <button>Final Surprise</button>
+    </a>
+
+</div>
+
+<!-- Background Music element and controls -->
+<audio id="bgm" src="music.mp3" preload="auto" loop playsinline crossorigin="anonymous"></audio>
+<div id="play-hint" title="Enable music">Play Music</div>
+<div id="mute-toggle" title="Toggle mute">🔊</div>
+
+</body>
+</html>

@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Forever ❤️</title>
+
+<!-- Cute Fonts -->
+<link href="https://fonts.googleapis.com/css2?family=Pacifico&family=Poppins:wght@300;400;500&display=swap" rel="stylesheet">
+
+<style>
+body {
+    text-align: center;
+    background: linear-gradient(180deg, #ffccd5, #ffe6f0);
+    font-family: 'Poppins', sans-serif;
+    margin: 0;
+    padding-top: 80px;
+    overflow: hidden;
+}
+
+/* Card */
+.card {
+    background: white;
+    max-width: 420px;
+    margin: auto;
+    padding: 35px;
+    border-radius: 22px;
+    box-shadow: 0 18px 50px rgba(0,0,0,0.12);
+}
+
+/* Heading */
+h1 {
+    font-family: 'Pacifico', cursive;
+    color: #ff4d6d;
+    font-size: 40px;
+    margin-bottom: 10px;
+}
+
+/* Text */
+p {
+    color: #5a2230;
+    font-size: 16px;
+    line-height: 1.8;
+}
+
+/* Countdown text */
+.countdown {
+    font-size: 26px;
+    color: #ff4d6d;
+    margin: 20px 0;
+    font-weight: 600;
+}
+
+/* Floating emojis */
+.float {
+    position: fixed;
+    bottom: -20px;
+    animation: floatUp linear forwards;
+    opacity: 0.85;
+    pointer-events: none;
+}
+
+@keyframes floatUp {
+    from {
+        transform: translateY(0);
+        opacity: 1;
+    }
+    to {
+        transform: translateY(-110vh);
+        opacity: 0;
+    }
+}
+
+/* Confetti hearts */
+.confetti {
+    position: fixed;
+    top: -10px;
+    animation: fall linear forwards;
+    pointer-events: none;
+}
+
+@keyframes fall {
+    to {
+        transform: translateY(110vh) rotate(360deg);
+        opacity: 0;
+    }
+}
+
+/* Play hint / control (appears if autoplay blocked) */
+#play-hint {
+  position: fixed;
+  right: 18px;
+  bottom: 18px;
+  background: linear-gradient(135deg,#ff7b97,#ff4d6d);
+  color: #fff;
+  padding: 10px 14px;
+  border-radius: 999px;
+  box-shadow: 0 10px 30px rgba(255,77,109,0.18);
+  cursor: pointer;
+  display: none;
+  font-weight:700;
+  z-index: 9999;
+}
+#mute-toggle {
+  position: fixed;
+  left: 18px;
+  bottom: 18px;
+  background: rgba(255,255,255,0.9);
+  color: var(--pink);
+  padding: 8px 12px;
+  border-radius: 999px;
+  box-shadow: 0 8px 20px rgba(0,0,0,0.06);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap:8px;
+  z-index:9999;
+}
+</style>
+
+<script>
+/* Audio persistence and autoplay handling
+   - Stores currentTime in localStorage so music resumes where it left off across pages
+   - Auto-tries to play; if browser blocks autoplay, shows a play hint button
+   - Keeps loop on, so music runs continuously
+*/
+const BGM_KEY_TIME = 'bgm_time_v1';
+const BGM_KEY_PLAYING = 'bgm_playing_v1';
+
+function setupBgm() {
+  let audio = document.getElementById('bgm');
+  if (!audio) {
+    // create audio element if missing
+    audio = document.createElement('audio');
+    audio.id = 'bgm';
+    audio.src = 'music.mp3';
+    audio.preload = 'auto';
+    audio.loop = true;
+    audio.playsInline = true;
+    audio.crossOrigin = 'anonymous';
+    document.body.appendChild(audio);
+  }
+
+  // restore last position if available
+  const saved = parseFloat(localStorage.getItem(BGM_KEY_TIME) || '0');
+  if (!isNaN(saved) && saved > 0 && saved < audio.duration) {
+    try { audio.currentTime = saved; } catch (e) { /* ignore if not yet loaded */ }
+  }
+
+  // try autoplay
+  function tryPlay() {
+    const p = audio.play();
+    if (p !== undefined) {
+      p.then(()=> {
+        // playing
+        localStorage.setItem(BGM_KEY_PLAYING, '1');
+        hidePlayHint();
+      }).catch(()=> {
+        // autoplay blocked
+        showPlayHint();
+      });
+    }
+  }
+
+  // periodic save of position
+  setInterval(()=> {
+    try {
+      localStorage.setItem(BGM_KEY_TIME, audio.currentTime.toString());
+    } catch(e){}
+  }, 1000);
+
+  // also save on visibility change & unload
+  document.addEventListener('visibilitychange', ()=> {
+    try { localStorage.setItem(BGM_KEY_TIME, audio.currentTime.toString()); } catch(e){}
+  });
+  window.addEventListener('beforeunload', ()=> {
+    try { localStorage.setItem(BGM_KEY_TIME, audio.currentTime.toString()); } catch(e){}
+  });
+
+  // hint / controls
+  const playHint = document.getElementById('play-hint');
+  const muteToggle = document.getElementById('mute-toggle');
+  function showPlayHint(){ if (playHint) playHint.style.display = 'block'; }
+  function hidePlayHint(){ if (playHint) playHint.style.display = 'none'; }
+
+  if (playHint) {
+    playHint.addEventListener('click', ()=> {
+      audio.play().then(()=> {
+        hidePlayHint();
+        localStorage.setItem(BGM_KEY_PLAYING, '1');
+      }).catch(()=> {});
+    });
+  }
+
+  if (muteToggle) {
+    muteToggle.addEventListener('click', ()=> {
+      audio.muted = !audio.muted;
+      muteToggle.textContent = audio.muted ? '🔇' : '🔊';
+    });
+    // set initial icon
+    muteToggle.textContent = audio.muted ? '🔇' : '🔊';
+  }
+
+  // attempt to play on any user interaction as fallback
+  ['click','touchstart','keydown','mousemove'].forEach(evt => {
+    window.addEventListener(evt, function oncePlay() {
+      try { audio.play().catch(()=>{}); } catch(e){}
+      window.removeEventListener(evt, oncePlay);
+    }, {passive:true});
+  });
+
+  // initial try
+  tryPlay();
+}
+
+document.addEventListener('DOMContentLoaded', setupBgm);
+</script>
+
+</head>
+
+<body>
+
+<!-- Background Music element and controls -->
+<audio id="bgm" src="music.mp3" preload="auto" loop playsinline crossorigin="anonymous"></audio>
+<div id="play-hint" title="Enable music">Play Music</div>
+<div id="mute-toggle" title="Toggle mute">🔊</div>
+
+<div class="card">
+    <h1>Forever Mine ❤️</h1>
+
+    <p>
+    No distance, no time, nothing can ever change how much you mean to me.  
+    Every day without you is just one day closer to being in your arms again.  
+    You are my heart, my peace, and my forever 💕
+    </p>
+
+    <div class="countdown">
+        37 days until we meet again on 24 March 2026 ❤️
+    </div>
+
+    <p>
+    Counting every moment until I hug you.  
+    I love you always and forever JAANU😘
+    </p>
+</div>
+
+<script>
+// Floating hearts continuously
+const emojis = ["❤️","💕","😘","💖","💘"];
+
+function createFloat() {
+    const el = document.createElement("div");
+    el.className = "float";
+    el.innerHTML = emojis[Math.floor(Math.random() * emojis.length)];
+
+    el.style.left = Math.random() * window.innerWidth + "px";
+    el.style.fontSize = (Math.random() * 14 + 16) + "px";
+    el.style.animationDuration = (Math.random() * 3 + 4) + "s";
+
+    document.body.appendChild(el);
+
+    setTimeout(() => el.remove(), 7000);
+}
+setInterval(createFloat, 500);
+
+// Heart confetti burst on page load
+function createConfetti() {
+    for(let i = 0; i < 30; i++){
+        const conf = document.createElement("div");
+        conf.className = "confetti";
+        conf.innerHTML = "💗";
+
+        conf.style.left = Math.random() * window.innerWidth + "px";
+        conf.style.fontSize = (Math.random() * 10 + 14) + "px";
+        conf.style.animationDuration = (Math.random() * 3 + 2) + "s";
+
+        document.body.appendChild(conf);
+
+        setTimeout(() => conf.remove(), 5000);
+    }
+}
+
+window.onload = createConfetti;
+</script>
+
+</body>
+</html>
